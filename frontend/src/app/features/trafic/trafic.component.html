@@ -1,0 +1,81 @@
+<header class="page-header">
+  <h1>Trafic</h1>
+  <button type="button" class="secondary" (click)="load()">Actualiser</button>
+</header>
+
+@if (error(); as message) {
+  <p class="empty error-text">{{ message }}</p>
+}
+
+@if (trafic(); as t) {
+  <section class="stats">
+    @for (statut of statuts; track statut) {
+      <div class="stat">
+        <span class="stat-value">{{ t.volsParStatut[statut] }}</span>
+        <span class="stat-label">{{ label(statut) }}</span>
+      </div>
+    }
+  </section>
+
+  <div class="columns">
+    <section class="panel">
+      <h2>Départs</h2>
+      @if (t.departs.length === 0) {
+        <p class="empty">Aucun départ avec piste affectée. <a routerLink="/vols">Affecter une piste</a></p>
+      } @else {
+        <table>
+          <thead>
+            <tr><th>Heure</th><th>Vol</th><th>Destination</th><th>Piste</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            @for (vol of t.departs; track vol.id) {
+              <tr>
+                <td class="mono">{{ heure(vol.heureDepart) }}</td>
+                <td class="mono">#{{ vol.id }}</td>
+                <td class="mono">{{ vol.destination }}</td>
+                <td class="mono">{{ vol.pisteDecollageId }}</td>
+                <td><app-status [value]="vol.statut" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Arrivées</h2>
+      @if (t.arrivees.length === 0) {
+        <p class="empty">Aucune arrivée avec piste affectée.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr><th>Heure</th><th>Vol</th><th>Provenance</th><th>Piste</th><th>Statut</th></tr>
+          </thead>
+          <tbody>
+            @for (vol of t.arrivees; track vol.id) {
+              <tr>
+                <td class="mono">{{ heure(vol.heureArrivee) }}</td>
+                <td class="mono">#{{ vol.id }}</td>
+                <td class="mono">{{ vol.origine }}</td>
+                <td class="mono">{{ vol.pisteAtterrissageId }}</td>
+                <td><app-status [value]="vol.statut" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Pistes</h2>
+    <div class="piste-states">
+      @for (etat of etatsPiste; track etat) {
+        <div>
+          <app-status [value]="etat" />
+          <span class="mono">{{ t.pistesParEtat[etat].join(', ') || '–' }}</span>
+        </div>
+      }
+    </div>
+  </section>
+}

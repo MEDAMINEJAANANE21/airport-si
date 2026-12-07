@@ -1,0 +1,78 @@
+<header class="page-header">
+  <h1>Flotte</h1>
+  <button type="button" (click)="showForm.set(!showForm())">{{ showForm() ? 'Fermer' : 'Ajouter un avion' }}</button>
+</header>
+
+<div class="filters" role="group" aria-label="Filtrer par état">
+  <button type="button" class="chip" [class.active]="filtre() === null" (click)="setFiltre(null)">Tous</button>
+  @for (etat of etats; track etat) {
+    <button type="button" class="chip" [class.active]="filtre() === etat" (click)="setFiltre(etat)">{{ label(etat) }}</button>
+  }
+</div>
+
+@if (showForm()) {
+  <form class="panel form-grid" (ngSubmit)="create()" #f="ngForm">
+    <h2>Nouvel avion</h2>
+    <label>Immatriculation
+      <input name="immatriculation" [(ngModel)]="form.immatriculation" required maxlength="20" class="mono upper" placeholder="F-HBXY" />
+    </label>
+    <label>Modèle
+      <input name="type" [(ngModel)]="form.type" required maxlength="100" placeholder="Airbus A320" />
+    </label>
+    <label>Sièges
+      <input type="number" name="capacite" [(ngModel)]="form.capacite" required min="1" />
+    </label>
+    <div class="form-actions">
+      <button type="submit" [disabled]="f.invalid">Ajouter</button>
+    </div>
+  </form>
+}
+
+@if (avions(); as list) {
+  @if (list.length === 0) {
+    <p class="empty">Aucun avion{{ filtre() ? ' dans cet état' : '' }}.</p>
+  } @else {
+    <table class="panel">
+      <thead>
+        <tr><th>Immatriculation</th><th>Modèle</th><th>Sièges</th><th>État</th><th>Hangar</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (avion of list; track avion.immatriculation) {
+          <tr>
+            <td class="mono">{{ avion.immatriculation }}</td>
+            <td>{{ avion.type }}</td>
+            <td class="num">{{ avion.capacite }}</td>
+            <td><app-status [value]="avion.etat" /></td>
+            <td>
+              @if (avion.etat === 'EN_VOL') {
+                <span class="muted">En l'air</span>
+              } @else {
+                <select [ngModel]="avion.hangarId ?? ''" (ngModelChange)="moveTo(avion, $event)" [name]="'hangar-' + avion.immatriculation">
+                  <option value="">Sur le parking</option>
+                  @for (hangar of hangars(); track hangar.identifier) {
+                    <option [value]="hangar.identifier" [disabled]="hangar.etat !== 'DISPONIBLE' && hangar.identifier !== avion.hangarId">
+                      {{ hangar.identifier }}{{ hangar.etat !== 'DISPONIBLE' ? ' (' + label(hangar.etat).toLowerCase() + ')' : '' }}
+                    </option>
+                  }
+                </select>
+              }
+            </td>
+            <td class="actions">
+              @for (etat of etatsPossibles(avion); track etat) {
+                <button type="button" class="link" (click)="changeEtat(avion, etat)">
+                  {{ etat === 'MAINTENANCE' ? 'Mettre en maintenance' : 'Remettre en service' }}
+                </button>
+              }
+              @if (confirming() === avion.immatriculation) {
+                <button type="button" class="link danger" (click)="remove(avion)">Confirmer</button>
+                <button type="button" class="link" (click)="confirming.set(null)">Annuler</button>
+              } @else if (avion.etat !== 'EN_VOL') {
+                <button type="button" class="link danger" (click)="confirming.set(avion.immatriculation)">Retirer</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

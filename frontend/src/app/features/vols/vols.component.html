@@ -1,0 +1,134 @@
+<header class="page-header">
+  <h1>Vols</h1>
+  <button type="button" (click)="openForm()">Nouveau vol</button>
+</header>
+
+<div class="filters" role="group" aria-label="Filtrer par statut">
+  <button type="button" class="chip" [class.active]="filtre() === null" (click)="setFiltre(null)">Tous</button>
+  @for (statut of statuts; track statut) {
+    <button type="button" class="chip" [class.active]="filtre() === statut" (click)="setFiltre(statut)">
+      {{ label(statut) }}
+    </button>
+  }
+</div>
+
+@if (showForm()) {
+  <form class="panel form-grid" (ngSubmit)="create()" #f="ngForm">
+    <h2>Nouveau vol</h2>
+    <label>Origine
+      <input name="origine" [(ngModel)]="form.origine" required maxlength="10" class="mono upper" />
+    </label>
+    <label>Destination
+      <input name="destination" [(ngModel)]="form.destination" required maxlength="10" class="mono upper" placeholder="CDG" />
+    </label>
+    <label>Départ
+      <input type="datetime-local" name="heureDepart" [(ngModel)]="form.heureDepart" required />
+    </label>
+    <label>Arrivée
+      <input type="datetime-local" name="heureArrivee" [(ngModel)]="form.heureArrivee" required />
+    </label>
+    <label>Avion
+      <select name="avion" [(ngModel)]="form.avionImmatriculation" required>
+        <option value="" disabled>Avions disponibles</option>
+        @for (avion of avionsDisponibles(); track avion.immatriculation) {
+          <option [value]="avion.immatriculation">{{ avion.immatriculation }} · {{ avion.type }}</option>
+        }
+      </select>
+    </label>
+    <div class="form-actions">
+      <button type="button" class="secondary" (click)="showForm.set(false)">Fermer</button>
+      <button type="submit" [disabled]="f.invalid">Créer</button>
+    </div>
+  </form>
+}
+
+@if (page(); as p) {
+  @if (p.content.length === 0) {
+    <p class="empty">Aucun vol{{ filtre() ? ' ' + label(filtre()!).toLowerCase() : '' }}.</p>
+  } @else {
+    <table class="panel">
+      <thead>
+        <tr><th>Vol</th><th>Trajet</th><th>Départ</th><th>Arrivée</th><th>Avion</th><th>Pistes</th><th>Statut</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (vol of p.content; track vol.id) {
+          <tr [class.selected]="selected()?.id === vol.id">
+            <td class="mono">#{{ vol.id }}</td>
+            <td class="mono">{{ vol.origine }} → {{ vol.destination }}</td>
+            <td>{{ heure(vol.heureDepart) }}</td>
+            <td>{{ heure(vol.heureArrivee) }}</td>
+            <td class="mono">{{ vol.avionImmatriculation }}</td>
+            <td class="mono">{{ vol.pisteDecollageId ?? '–' }} / {{ vol.pisteAtterrissageId ?? '–' }}</td>
+            <td><app-status [value]="vol.statut" /></td>
+            <td class="actions">
+              <button type="button" class="link" (click)="select(vol)">
+                {{ selected()?.id === vol.id ? 'Fermer' : 'Gérer' }}
+              </button>
+            </td>
+          </tr>
+          @if (selected()?.id === vol.id) {
+            <tr class="detail">
+              <td colspan="8">
+                <div class="detail-grid">
+                  <div>
+                    <h3>Statut</h3>
+                    @for (t of transitions(vol); track t.statut) {
+                      <button type="button" [class.danger]="t.statut === 'ANNULE'" (click)="changeStatut(vol, t)">{{ t.label }}</button>
+                    } @empty {
+                      @if (vol.statut === 'ANNULE') {
+                        <button type="button" class="danger" (click)="remove(vol)">Supprimer le vol</button>
+                      } @else {
+                        <p class="muted">Vol clos.</p>
+                      }
+                    }
+                  </div>
+
+                  @if (vol.statut === 'PREVU') {
+                    <div>
+                      <h3>Pistes</h3>
+                      @for (usage of usages; track usage.key) {
+                        @let current = pisteOf(vol, usage.key);
+                        <div class="inline">
+                          <span class="field-label">{{ usage.label }}</span>
+                          @if (current) {
+                            <span class="mono">{{ current }}</span>
+                            <button type="button" class="link" (click)="releasePiste(vol, usage.key)">Libérer</button>
+                          } @else {
+                            <select [(ngModel)]="pisteChoice[usage.key]" [name]="'piste-' + usage.key">
+                              <option value="">Piste libre…</option>
+                              @for (piste of pistesLibres(); track piste.identifier) {
+                                <option [value]="piste.identifier">{{ piste.identifier }} · {{ piste.longueur }} m</option>
+                              }
+                            </select>
+                            <button type="button" class="secondary" (click)="assignPiste(vol, usage.key)">Affecter</button>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    <form (ngSubmit)="reschedule(vol)">
+                      <h3>Horaires</h3>
+                      <div class="inline">
+                        <input type="datetime-local" name="dep" [(ngModel)]="horaire.heureDepart" required />
+                        <input type="datetime-local" name="arr" [(ngModel)]="horaire.heureArrivee" required />
+                        <button type="submit" class="secondary">Replanifier</button>
+                      </div>
+                    </form>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (pageCount() > 1) {
+      <nav class="pager" aria-label="Pagination">
+        <button type="button" class="secondary" [disabled]="p.page === 0" (click)="load(p.page - 1)">Précédent</button>
+        <span>Page {{ p.page + 1 }} / {{ pageCount() }} · {{ p.totalElements }} vols</span>
+        <button type="button" class="secondary" [disabled]="p.page + 1 >= pageCount()" (click)="load(p.page + 1)">Suivant</button>
+      </nav>
+    }
+  }
+}

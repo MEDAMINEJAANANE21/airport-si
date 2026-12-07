@@ -1,0 +1,29 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/">
+      <span class="brand-code">GNB</span>
+      <span class="brand-name">Airport SI</span>
+    </a>
+    <nav>
+      @for (link of links; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+      }
+    </nav>
+  </aside>
+
+  <main class="content">
+    @if (demoMode) {
+      <p class="demo-banner">
+        Démo hors ligne : les données vivent dans cet onglet et repartent de zéro au rechargement.
+      </p>
+    }
+    <router-outlet />
+  </main>
+
+  @if (notices.current(); as notice) {
+    <div class="notice" [class.notice-error]="notice.kind === 'error'" role="status">
+      <span>{{ notice.text }}</span>
+      <button type="button" class="link" (click)="notices.dismiss()" aria-label="Fermer">×</button>
+    </div>
+  }
+</div>

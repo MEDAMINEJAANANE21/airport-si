@@ -1,0 +1,64 @@
+<header class="page-header">
+  <h1>Hangars</h1>
+  <button type="button" (click)="showForm.set(!showForm())">{{ showForm() ? 'Fermer' : 'Ajouter un hangar' }}</button>
+</header>
+
+@if (showForm()) {
+  <form class="panel form-grid" (ngSubmit)="create()" #f="ngForm">
+    <h2>Nouveau hangar</h2>
+    <label>Identifiant
+      <input name="identifier" [(ngModel)]="form.identifier" required maxlength="20" class="mono upper" placeholder="H4" />
+    </label>
+    <label>Places
+      <input type="number" name="capacite" [(ngModel)]="form.capacite" required min="1" />
+    </label>
+    <div class="form-actions">
+      <button type="submit" [disabled]="f.invalid">Créer</button>
+    </div>
+  </form>
+}
+
+@if (rows(); as list) {
+  @if (list.length === 0) {
+    <p class="empty">Aucun hangar enregistré.</p>
+  }
+  <div class="cards">
+    @for (row of list; track row.identifier) {
+      <article class="panel card">
+        <header>
+          <h2 class="mono">{{ row.identifier }}</h2>
+          <app-status [value]="row.etat" />
+        </header>
+
+        <div class="gauge" [attr.aria-label]="row.avions.length + ' places occupées sur ' + row.capacite">
+          <span [style.width.%]="occupation(row)"></span>
+        </div>
+        <p class="muted">{{ row.avions.length }} / {{ row.capacite }} places</p>
+
+        @if (row.avions.length > 0) {
+          <ul class="plain">
+            @for (avion of row.avions; track avion.immatriculation) {
+              <li><span class="mono">{{ avion.immatriculation }}</span> · {{ avion.type }}</li>
+            }
+          </ul>
+        }
+
+        <footer class="actions">
+          @if (row.etat === 'MAINTENANCE') {
+            <button type="button" class="link" (click)="changeEtat(row, 'DISPONIBLE')">Rouvrir</button>
+          } @else if (row.avions.length === 0) {
+            <button type="button" class="link" (click)="changeEtat(row, 'MAINTENANCE')">Mettre en maintenance</button>
+          }
+          @if (row.avions.length === 0) {
+            @if (confirming() === row.identifier) {
+              <button type="button" class="link danger" (click)="remove(row)">Confirmer</button>
+              <button type="button" class="link" (click)="confirming.set(null)">Annuler</button>
+            } @else {
+              <button type="button" class="link danger" (click)="confirming.set(row.identifier)">Supprimer</button>
+            }
+          }
+        </footer>
+      </article>
+    }
+  </div>
+}

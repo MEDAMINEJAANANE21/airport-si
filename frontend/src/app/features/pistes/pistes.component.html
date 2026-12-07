@@ -1,0 +1,96 @@
+<header class="page-header">
+  <h1>Pistes</h1>
+  <button type="button" (click)="showForm.set(!showForm())">{{ showForm() ? 'Fermer' : 'Ajouter une piste' }}</button>
+</header>
+
+@if (showForm()) {
+  <form class="panel form-grid" (ngSubmit)="create()" #f="ngForm">
+    <h2>Nouvelle piste</h2>
+    <label>Désignation
+      <input name="identifier" [(ngModel)]="form.identifier" required maxlength="20" class="mono upper" placeholder="09R" />
+    </label>
+    <label>Longueur (m)
+      <input type="number" name="longueur" [(ngModel)]="form.longueur" required min="1" />
+    </label>
+    <div class="form-actions">
+      <button type="submit" [disabled]="f.invalid">Créer</button>
+    </div>
+  </form>
+}
+
+<form class="panel inline-form" (ngSubmit)="searchCreneau()">
+  <h2>Créneau libre</h2>
+  <div class="inline">
+    <label>Du <input type="datetime-local" name="debut" [(ngModel)]="creneau.debut" required /></label>
+    <label>au <input type="datetime-local" name="fin" [(ngModel)]="creneau.fin" required /></label>
+    <button type="submit" class="secondary" [disabled]="!creneau.debut || !creneau.fin">Chercher</button>
+  </div>
+  @if (disponibles(); as ids) {
+    <p>
+      @if (ids.length === 0) {
+        Aucune piste libre sur ce créneau (marge de 15 min avant et après chaque vol).
+      } @else {
+        Pistes libres : <span class="mono">{{ ids.join(', ') }}</span>
+      }
+    </p>
+  }
+</form>
+
+@if (pistes(); as list) {
+  @if (list.length === 0) {
+    <p class="empty">Aucune piste enregistrée.</p>
+  } @else {
+    <table class="panel">
+      <thead>
+        <tr><th>Piste</th><th>Longueur</th><th>État</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (piste of list; track piste.identifier) {
+          <tr [class.selected]="selected() === piste.identifier">
+            <td class="mono">{{ piste.identifier }}</td>
+            <td class="num">{{ piste.longueur }} m</td>
+            <td><app-status [value]="piste.etat" /></td>
+            <td class="actions">
+              <button type="button" class="link" (click)="toggle(piste)">
+                {{ selected() === piste.identifier ? 'Masquer le planning' : 'Planning' }}
+              </button>
+              @if (piste.etat === 'LIBRE') {
+                <button type="button" class="link" (click)="changeEtat(piste, 'MAINTENANCE')">Fermer pour travaux</button>
+              } @else if (piste.etat === 'MAINTENANCE') {
+                <button type="button" class="link" (click)="changeEtat(piste, 'LIBRE')">Rouvrir</button>
+              }
+              @if (piste.etat !== 'OCCUPEE') {
+                @if (confirming() === piste.identifier) {
+                  <button type="button" class="link danger" (click)="remove(piste)">Confirmer</button>
+                  <button type="button" class="link" (click)="confirming.set(null)">Annuler</button>
+                } @else {
+                  <button type="button" class="link danger" (click)="confirming.set(piste.identifier)">Supprimer</button>
+                }
+              }
+            </td>
+          </tr>
+          @if (selected() === piste.identifier) {
+            <tr class="detail">
+              <td colspan="4">
+                @if (planning().length === 0) {
+                  <p class="muted">Aucun vol prévu ou en cours sur cette piste.</p>
+                } @else {
+                  <ul class="plain">
+                    @for (vol of planning(); track vol.id) {
+                      <li>
+                        <span class="mono">#{{ vol.id }} {{ vol.origine }} → {{ vol.destination }}</span>
+                        · {{ heure(vol.heureDepart) }} – {{ heure(vol.heureArrivee) }}
+                        · {{ vol.pisteDecollageId === piste.identifier ? 'décollage' : 'atterrissage' }}
+                        <app-status [value]="vol.statut" />
+                      </li>
+                    }
+                  </ul>
+                }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "apiBaseUrl": "",
+  "timeoutMs": 8000,
+  "features": {
+    "demoMode": false
+  }
+}
